@@ -4,11 +4,11 @@ The VPS method differs from the hosted Sites Worker. rclone is installed on the 
 
 ## Existing application commands
 
-Run the setup inside the appropriate server's SSH shell. The installer/helper displays its own PowerShell command pinned to the rclone version installed on that VPS. Run that command in a **separate local Windows PowerShell window** (not in SSH), finish sign-in, and paste the token into the hidden VPS prompt, never into chat or GitHub. Then choose the intended app-specific folder link/path and recovery password. Keep the password somewhere safe apart from the VPS; reconnect to an existing backup with the **original** password.
+Run the setup inside the appropriate server's SSH shell. The installer/helper displays the shared canonical PowerShell command from `https://raw.githubusercontent.com/waqaarhussain/onedrive-backup/main/scripts/onedrive-connect.ps1`, pinned to the rclone version installed on that VPS. Existing installations receive this change with their normal application update; old commands remain compatible. Run that command in a **separate local Windows PowerShell window** (not in SSH), finish sign-in, and paste the token into the hidden VPS prompt, never into chat or GitHub. Then choose the intended app-specific folder link/path and recovery password. Keep the password somewhere safe apart from the VPS; reconnect to an existing backup with the **original** password.
 
 ### n8n
 
-Source: [waqaarhussain/n8n](https://github.com/waqaarhussain/n8n), [backup implementation](https://github.com/waqaarhussain/n8n/blob/main/scripts/onedrive_backup.py), [PowerShell helper](https://github.com/waqaarhussain/n8n/blob/main/scripts/onedrive-connect.ps1).
+Source: [waqaarhussain/n8n](https://github.com/waqaarhussain/n8n), [backup implementation](https://github.com/waqaarhussain/n8n/blob/main/scripts/onedrive_backup.py), [central PowerShell helper](https://github.com/waqaarhussain/onedrive-backup/blob/main/scripts/onedrive-connect.ps1).
 
 ```bash
 sudo n8n-live update </dev/null
@@ -32,7 +32,7 @@ Use the same OneDrive folder and original recovery password; the installer finds
 
 ### Little Learners
 
-Source: [waqaarhussain/little-sounds-kids](https://github.com/waqaarhussain/little-sounds-kids), [backup implementation](https://github.com/waqaarhussain/little-sounds-kids/blob/main/onedrive_backup.py), [PowerShell helper](https://github.com/waqaarhussain/little-sounds-kids/blob/main/onedrive-connect.ps1).
+Source: [waqaarhussain/little-sounds-kids](https://github.com/waqaarhussain/little-sounds-kids), [backup implementation](https://github.com/waqaarhussain/little-sounds-kids/blob/main/onedrive_backup.py), [central PowerShell helper](https://github.com/waqaarhussain/onedrive-backup/blob/main/scripts/onedrive-connect.ps1).
 
 ```bash
 cloud-backup setup
@@ -55,7 +55,7 @@ Reauthenticate, select the same folder and password, allow verification before i
 
 ### Media Server VPS
 
-Source: [waqaarhussain/media-server-vps](https://github.com/waqaarhussain/media-server-vps), [backup implementation](https://github.com/waqaarhussain/media-server-vps/blob/main/scripts/onedrive_backup.py), [PowerShell helper](https://github.com/waqaarhussain/media-server-vps/blob/main/scripts/onedrive-connect.ps1).
+Source: [waqaarhussain/media-server-vps](https://github.com/waqaarhussain/media-server-vps), [backup implementation](https://github.com/waqaarhussain/media-server-vps/blob/main/scripts/onedrive_backup.py), [central PowerShell helper](https://github.com/waqaarhussain/onedrive-backup/blob/main/scripts/onedrive-connect.ps1).
 
 ```bash
 sudo media-vps cloud-backup setup
@@ -78,7 +78,7 @@ The installer verifies and decrypts before prompting to configure hardware/stora
 ## Reusable new VPS implementation
 
 1. Use the authoritative application backup path and snapshot all relevant data consistently (database-native dump, SQLite online backup, temporary service pause where necessary, config and matching encryption keys). Do not simply copy a live database without ensuring consistency.
-2. Install rclone from the trusted OS package or verified official release. Print the Windows sign-in helper command with the installed rclone version. The hidden token prompt must validate JSON access and refresh tokens and verify the personal drive owns the intended folder. For a folder link, resolve it through Microsoft Graph; for a relative path, restrict traversal.
+2. Install rclone from the trusted OS package or verified official release. Print the canonical Windows sign-in helper command from the onedrive-backup repository with the installed rclone version. Do not introduce a new per-project PowerShell helper. The hidden token prompt must validate JSON access and refresh tokens and verify the personal drive owns the intended folder. For a folder link, resolve it through Microsoft Graph; for a relative path, restrict traversal.
 3. Make a dedicated root-owned private backup directory (0700) with private config/token files (0600). Write them atomically. rclone obfuscation is not at-rest security: rely on root-only permissions and encrypted/private storage. Keep tokens and recovery passwords out of command arguments, process output, Git and chat.
 4. Use an app-specific OneDrive namespace. Encrypt the data before it leaves the server: rclone crypt as in n8n/Little Learners, or a standalone encrypted archive as in Media Server. Never mix their recovery formats or passwords. Keep source archives private.
 5. Use a unique snapshot name, upload, download and verify the archive/hash, then publish a completion marker. Failed/incomplete copies should not count as backups and must never remove the previous complete snapshot. Lock concurrent backup jobs; make retries safe and idempotent.
