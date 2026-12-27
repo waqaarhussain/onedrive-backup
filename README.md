@@ -1,43 +1,47 @@
-# OneDrive backup playbook
+# OneDrive backup
 
-Private reference for how the backup connections are implemented across the hosted ChatGPT Sites and the VPS applications. No backup contents, account tokens, share links, encryption keys, recovery passwords, app secrets or live configuration belong in this repository.
+Central, public backup playbook and **single Windows OneDrive sign-in helper** for all existing and future applications. This repository contains procedures and reference code only. Never commit actual backup files, drive IDs, folder share links, account tokens, recovery passwords, server addresses, private data or encryption keys.
 
-## Choose the correct method
+## Standard policy
 
-| Hosting | Authentication | Backup trigger | Recovery format |
+| Deployment | Backup trigger | Upload | Recovery |
 | --- | --- | --- | --- |
-| ChatGPT Sites (OpenAI hosted) | Windows PowerShell rclone sign-in helper; paste the returned token into the site's masked Settings field | Every successful server-side record change | Separate encrypted JSON recovery file per revision |
-| Linux VPS | Same sign-in helper; paste the returned token into the hidden VPS prompt; actual rclone runs on the VPS | Application-specific systemd schedule (normally midnight Europe/London) and manual backup | Application-specific encrypted archive |
+| OpenAI-hosted ChatGPT Site | Immediately on **every successful persistent data change**, one full encrypted file per saved revision | Server-side Microsoft Graph (rclone-compatible OAuth); no VPS | Site-specific encrypted JSON, original recovery password |
+| VPS, including websites hosted on a VPS | Automatic systemd schedule at **00:00 Europe/London daily** (DST-aware), plus manual backup | Actual rclone on the existing VPS | Application-specific encrypted archive, original recovery password |
 
-The sign-in experience is the same. The hosted sites are **not running the rclone executable on a VPS**. Their server-side Workers implement the compatible Microsoft OAuth renewal and Graph file upload; n8n and the other VPS applications run the actual rclone binary themselves.
+Same Microsoft personal-account sign-in, same shared PowerShell helper, same separation of destinations, encryption before OneDrive upload, verification, retention and recoverability principles. The VPS archive formats and hosted JSON formats are intentionally not interchangeable; keep existing recovery compatibility. A site on a VPS is classified by its **hosting**, not by whether it has a website.
 
-## Current implementations
+## Inventory (27 December 2026)
 
-| Application | OneDrive destination | Details |
-| --- | --- | --- |
-| Key Vault | Documents / Backups / Key Vault | [Hosted Sites](docs/hosted-sites.md); encrypted with the vault's master password |
-| Monthly Budget | Documents / Backups / Monthly Budget | [Hosted Sites](docs/hosted-sites.md); separate recovery password |
-| n8n | User-selected folder / n8n-stack-v1 | [VPS procedure](docs/vps-rclone.md) |
-| Little Learners | User-selected folder / little-learners-v1 | [VPS procedure](docs/vps-rclone.md) |
-| Media Server | User-selected folder / media-server-daily-v1 | [VPS procedure](docs/vps-rclone.md) |
+| Application | Hosting | OneDrive destination / namespace | Trigger | Recovery implementation |
+| --- | --- | --- | --- | --- |
+| Key Vault | OpenAI-hosted Site | Documents / Backups / Key Vault | Each successful vault revision, including add, edit, delete, restore/create and master password change | Browser-encrypted vault envelope |
+| Monthly Budget | OpenAI-hosted Site | Documents / Backups / Monthly Budget | Each successful budget revision, including any saved income, adjustment, payment field, add/edit/delete, or restore | Encrypted budget JSON, separate recovery password |
+| [n8n](https://github.com/waqaarhussain/n8n) | Ubuntu VPS | Selected folder / n8n-stack-v1 | Daily 00:00 UK time, manual | rclone crypt |
+| [Little Learners](https://github.com/waqaarhussain/little-sounds-kids) | Ubuntu VPS | Selected folder / little-learners-v1 | Daily 00:00 UK time, manual | rclone crypt |
+| [Media Server](https://github.com/waqaarhussain/media-server-vps) | Ubuntu VPS | Selected folder / media-server-daily-v1 | Daily 00:00 UK time, manual | GPG-encrypted archive uploaded with rclone |
 
-### Windows sign-in command
+These are the five configured setups reported by the owner. This is an inventory, not a live health monitor: verify each application's own last completed upload and actual file in OneDrive. Add every future app/server to this table; record hosting type, trigger, backup destination (path only), recovery format and source/runbook, never secrets.
 
-Run on the Windows PC, not in the SSH session. This is the existing verified helper from the public n8n repository:
+## One Windows command for all apps
+
+For hosted sites use the pinned compatible rclone release:
 
 ```powershell
-& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/waqaarhussain/n8n/main/scripts/onedrive-connect.ps1'))) -RcloneVersion '1.76.1'
+& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/waqaarhussain/onedrive-backup/main/scripts/onedrive-connect.ps1'))) -RcloneVersion '1.76.1'
 ```
 
-The script downloads the official portable rclone release, verifies the published SHA-256 checksum, launches personal Microsoft account authentication/MFA, and copies the authorization token to the clipboard without printing it. Do not paste tokens in chat or GitHub. Use a fresh sign-in for each app to avoid sharing refresh-token state.
+For a VPS run its backup setup command first; it prints the same URL with the rclone version installed on that VPS. Run the printed command in Windows PowerShell, not over SSH. [The canonical helper](scripts/onedrive-connect.ps1) downloads the official portable rclone binary, checks the published SHA-256 checksum, launches personal Microsoft account authentication/MFA, and copies the token to the clipboard without printing it. Paste into the specific app's masked settings field or hidden VPS prompt. Use a fresh separate sign-in for each application, and clear the clipboard after connecting.
 
-A generic local copy is in [scripts/onedrive-connect.ps1](scripts/onedrive-connect.ps1). Since this repository is private, its raw GitHub URLs require authenticated access; the existing public helper above works directly.
+The original n8n, Little Learners and Media Server helper paths remain backward-compatible copies; new setup commands use this repository. Existing working connections do not need reauthentication just because the helper URL changes. If an existing installed VPS still displays its old command, take its normal safe application update to get the new one; the old command still works.
 
-## Reference material
+## Implementation and recovery
 
-- [Hosted site architecture, configuration, backup and restore](docs/hosted-sites.md)
-- [VPS setup, schedules, and restore commands](docs/vps-rclone.md)
-- [Hosted worker reference](reference/monthly-budget-backup.mjs) and [D1 schema](reference/0001_onedrive_backup.sql) (adapt to the target application's authoritative data model, authentication and recovery flow)
-- [Official rclone OneDrive documentation](https://rclone.org/onedrive/) and [remote authorization](https://rclone.org/remote_setup/)
+- [Hosted site setup, real-time backup and restore](docs/hosted-sites.md)
+- [VPS setup, schedule and restore commands](docs/vps-rclone.md)
+- [Hosted worker reference](reference/monthly-budget-backup.mjs) and [D1 schema](reference/0001_onedrive_backup.sql) (adapt to each application's data model and authentication).
+- [Official rclone OneDrive documentation](https://rclone.org/onedrive/) and [remote authorization](https://rclone.org/remote_setup/).
 
-Never treat a queued or accepted upload as a completed backup. Verify the exact destination, successful provider acknowledgement, and restoration before relying on it. The Microsoft connection can expire/revoke or the shared rclone OAuth client can change; reconnect when needed.
+Every successful **saved** data change on a hosted site must atomically record a separate encrypted snapshot and attempt upload on that save. Unsaved typing, filtering and navigation are not data changes. When OneDrive is unavailable, keep each encrypted revision queued and retry on later saves, while the site is open, or manually; never claim success before Microsoft acknowledges it. A disconnected site cannot upload until reconnected. No dedicated VPS is required for hosted sites. Do not add event-driven backups to the VPS systems: their scheduled archives are independent and remain daily.
+
+Verify encrypted backups exist in the exact dedicated destination and restore-test against synthetic or isolated data. The Microsoft shared rclone OAuth client may change, or tokens may expire/revoke; reconnect when necessary.
