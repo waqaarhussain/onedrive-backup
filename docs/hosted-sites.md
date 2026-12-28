@@ -4,6 +4,8 @@
 
 The sites are owner-private ChatGPT Sites with durable D1 storage and a server-side Cloudflare Worker. They are not hosted on the n8n, Little Learners or media VPS. No always-on PC, Make.com, extra VPS or new Entra app registration is required. The Windows helper performs rclone remote authorization; the Worker uses the rclone shared OAuth client compatibility configuration to renew that token and call Microsoft Graph. This is a compatible implementation, not an official rclone service or Microsoft-supported independent app registration. It depends on the shared client remaining valid; Microsoft may throttle or revoke access.
 
+AmberSight uses the same authentication helper, but copies completed NVR video files rather than encrypted JSON revisions. Its separate [CCTV preflight and planned archive policy](ambersight.md) is not an active scheduled backup.
+
 ## Connect an existing site
 
 1. Create a separate OneDrive folder under Documents / Backups for the specific application. In OneDrive copy its folder link, then supply it to the site builder for secure configuration. Do not commit the share link to Git.

@@ -11,7 +11,7 @@ Central, public backup playbook and **single Windows OneDrive sign-in helper** f
 
 Same Microsoft personal-account sign-in, same shared PowerShell helper, same separation of destinations, encryption before OneDrive upload, verification, retention and recoverability principles. The VPS archive formats and hosted JSON formats are intentionally not interchangeable; keep existing recovery compatibility. A site on a VPS is classified by its **hosting**, not by whether it has a website.
 
-## Inventory (27 December 2026)
+## Inventory (28 December 2026)
 
 | Application | Hosting | OneDrive destination / namespace | Trigger | Recovery implementation |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,9 @@ Same Microsoft personal-account sign-in, same shared PowerShell helper, same sep
 | [Little Learners](https://github.com/waqaarhussain/little-sounds-kids) | Ubuntu VPS | Selected folder / little-learners-v1 | Daily 00:00 UK time, manual | rclone crypt |
 | [Media Server](https://github.com/waqaarhussain/media-server-vps) | Ubuntu VPS | Selected folder / media-server-daily-v1 | Daily 00:00 UK time, manual | GPG-encrypted archive uploaded with rclone |
 
-These are the five configured setups reported by the owner. This is an inventory, not a live health monitor: verify each application's own last completed upload and actual file in OneDrive. Add every future app/server to this table; record hosting type, trigger, backup destination (path only), recovery format and source/runbook, never secrets.
+| [AmberSight Mobile](https://github.com/waqaarhussain/AmberSight/tree/master/mobile) | OpenAI-hosted Site | Documents / Backups / CCTV | **Connection and original Clear source preflight only; scheduled backup pending** | Original NVR MP4 (no re-encoding or recovery-password wrapper planned) |
+
+The first five setups were reported configured by the owner. AmberSight is not yet an active backup. This is an inventory, not a live health monitor: verify each application's own last completed upload and actual file in OneDrive. Add every future app/server to this table; record hosting type, trigger, backup destination (path only), recovery format and source/runbook, never secrets.
 
 ## One Windows command for all apps
 
@@ -38,10 +40,11 @@ The original n8n, Little Learners and Media Server helper paths remain backward-
 ## Implementation and recovery
 
 - [Hosted site setup, real-time backup and restore](docs/hosted-sites.md)
+- [AmberSight original CCTV archive setup and preflight](docs/ambersight.md)
 - [VPS setup, schedule and restore commands](docs/vps-rclone.md)
 - [Hosted worker reference](reference/monthly-budget-backup.mjs) and [D1 schema](reference/0001_onedrive_backup.sql) (adapt to each application's data model and authentication).
 - [Official rclone OneDrive documentation](https://rclone.org/onedrive/) and [remote authorization](https://rclone.org/remote_setup/).
 
-Every successful **saved** data change on a hosted site must atomically record a separate encrypted snapshot and attempt upload on that save. Unsaved typing, filtering and navigation are not data changes. When OneDrive is unavailable, keep each encrypted revision queued and retry on later saves, while the site is open, or manually; never claim success before Microsoft acknowledges it. A disconnected site cannot upload until reconnected. No dedicated VPS is required for hosted sites. Do not add event-driven backups to the VPS systems: their scheduled archives are independent and remain daily.
+For the hosted app-data snapshot backups (Key Vault and Monthly Budget), every successful **saved** data change must atomically record a separate encrypted snapshot and attempt upload on that save. Unsaved typing, filtering and navigation are not data changes. When OneDrive is unavailable, keep each encrypted revision queued and retry on later saves, while the site is open, or manually; never claim success before Microsoft acknowledges it. A disconnected site cannot upload until reconnected. No dedicated VPS is required for hosted sites. Do not add event-driven backups to the VPS systems: their scheduled archives are independent and remain daily.
 
 Verify encrypted backups exist in the exact dedicated destination and restore-test against synthetic or isolated data. The Microsoft shared rclone OAuth client may change, or tokens may expire/revoke; reconnect when necessary.
